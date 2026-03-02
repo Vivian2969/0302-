@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>泡泡消消乐 · 三人组版 (3D立体 / 计时器)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #ffffff;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 1rem 1rem 1.5rem;
+        }
+
+        /* 头部：计时器 + 重置 */
+        .game-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 1.2rem;
+            padding: 0 10px;
+        }
+
+        .timer-box {
+            background: #f0f5fb;
+            border-radius: 60px;
+            padding: 0.5rem 2rem;
+            font-size: 2rem;
+            font-weight: 600;
+            color: #0a2a44;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.05), 0 8px 12px -8px #3a6ea5;
+            letter-spacing: 2px;
+        }
+
+        .big-reset-btn {
+            background: #e3ecf5;
+            border: none;
+            border-radius: 48px;
+            padding: 0.6rem 2.5rem;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1e3b5c;
+            box-shadow: 0 10px 18px -10px #1e3b5c;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        .big-reset-btn:hover {
+            background: #c9ddec;
+            transform: translateY(-2px);
+            box-shadow: 0 16px 22px -10px #0f2f4a;
+        }
+
+        /* 三列游戏区域 */
+        .games-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1.2rem;
+            width: 100%;
+            max-width: 1300px;
+            margin-bottom: 1rem;
+        }
+
+        .game-board {
+            flex: 1 1 300px;             /* 最小300px，三列均匀 */
+            min-width: 280px;
+            background: rgba(245, 250, 255, 0.3);
+            border-radius: 42px;
+            padding: 1rem 0.8rem 1.2rem;
+            box-shadow: 0 8px 20px -8px #bac9db;
+            backdrop-filter: blur(2px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .board-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #2f5575;
+            background: #ffffffb3;
+            padding: 0.2rem 1.5rem;
+            border-radius: 40px;
+            margin-bottom: 0.8rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+
+        /* 泡泡网格 — 每个board内独立 */
+        .bubble-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 0.9rem;
+            width: 100%;
+            justify-items: center;
+            align-items: center;
+        }
+
+        /* 更小巧的3D立体泡泡 (100x100) */
+        .bubble {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+            line-height: 1.2;
+            padding: 0.3rem;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            box-shadow: 
+                0 18px 16px -10px rgba(0, 0, 0, 0.25),
+                inset 0 -6px 8px rgba(0, 0, 0, 0.4),
+                inset 0 6px 10px rgba(255, 255, 255, 0.7);
+            transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.1s;
+            cursor: pointer;
+            user-select: none;
+            word-break: break-word;
+            position: relative;
+        }
+
+        .bubble.english {
+            background: radial-gradient(circle at 30% 30%, #3a6ea5, #0a2a44);
+            box-shadow: 
+                0 18px 16px -10px #0a2a4460,
+                inset 0 -8px 10px rgba(0, 0, 0, 0.6),
+                inset 0 8px 12px rgba(255, 255, 255, 0.5);
+        }
+
+        .bubble.chinese {
+            background: radial-gradient(circle at 30% 30%, #9fc5ff, #4a7db5);
+            box-shadow: 
+                0 18px 16px -10px #2b5a7c,
+                inset 0 -8px 10px rgba(0, 0, 0, 0.4),
+                inset 0 8px 12px rgba(255, 255, 255, 0.8);
+        }
+
+        .bubble.selected {
+            transform: scale(1.07);
+            filter: brightness(1.18);
+            box-shadow: 
+                0 0 0 4px rgba(255, 215, 0, 0.9),
+                0 22px 20px -12px rgba(0, 0, 0, 0.4),
+                inset 0 -6px 8px rgba(0,0,0,0.5),
+                inset 0 8px 12px rgba(255,255,255,0.8);
+            z-index: 20;
+        }
+
+        .reset-btn {
+            background: #f0f4fa;
+            border: none;
+            border-radius: 40px;
+            padding: 0.7rem 2.2rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #1e3b5c;
+            box-shadow: 0 8px 16px -8px #1e3b5c;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 0.6rem;
+        }
+
+        .reset-btn:hover {
+            background: #dae6f2;
+            transform: translateY(-2px);
+        }
+
+        footer {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #aab8c5;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-header">
+        <div class="timer-box" id="timerDisplay">⏱️ 00:00</div>
+        <button class="big-reset-btn" id="resetAllBtn">🔄 全部重置 · 随机分组</button>
+    </div>
+
+    <!-- 三个游戏区域将动态填入 -->
+    <div class="games-container" id="gamesContainer">
+        <div class="game-board" id="board1">
+            <div class="board-title">📘 游戏 A</div>
+            <div class="bubble-grid" id="grid1"></div>
+        </div>
+        <div class="game-board" id="board2">
+            <div class="board-title">📗 游戏 B</div>
+            <div class="bubble-grid" id="grid2"></div>
+        </div>
+        <div class="game-board" id="board3">
+            <div class="board-title">📙 游戏 C</div>
+            <div class="bubble-grid" id="grid3"></div>
+        </div>
+    </div>
+
+    <!-- 底部可加手动重置（但已有大重置按钮）-->
+    <footer>⚡ 深蓝:英文 | 浅蓝:中文 | 点击配对 · 自动朗读 ⚡</footer>
+
+    <script>
+        (function(){
+            // ----- 原始中英文对照 (35对，包含两个weather，尊重原列表) -----
+            const rawPairs = [
+                { english: "rule", chinese: "规则" },
+                { english: "role", chinese: "角色" },
+                { english: "product", chinese: "产品" },
+                { english: "produce", chinese: "生产" },
+                { english: "protect", chinese: "保护" },
+                { english: "Practice", chinese: "练习" },
+                { english: "involve", chinese: "包含" },
+                { english: "labour", chinese: "劳动" },
+                { english: "destruction", chinese: "破坏" },
+                { english: "workaholic", chinese: "工作狂" },
+                { english: "right", chinese: "权利" },
+                { english: "Climate", chinese: "气候" },
+                { english: "weather", chinese: "天气" },
+                { english: "Consider", chinese: "考虑" },
+                { english: "cause", chinese: "导致" },
+                { english: "Develop", chinese: "发展" },
+                { english: "Depend", chinese: "依靠" },
+                { english: "income", chinese: "收入" },
+                { english: "create", chinese: "创造" },
+                { english: "Market", chinese: "市场" },
+                { english: "industry", chinese: "产业" },
+                { english: "weather", chinese: "天气" },      // 第二个weather
+                { english: "health", chinese: "健康" },
+                { english: "wealth", chinese: "财富" },
+                { english: "company", chinese: "公司" },
+                { english: "in order to", chinese: "为了" },
+                { english: "government", chinese: "政府" },
+                { english: "similar", chinese: "类似的" },
+                { english: "previous", chinese: "先前的" },
+                { english: "consumer", chinese: "消费者" },
+                { english: "research", chinese: "研究" },
+                { english: "environmental friendly", chinese: "环保的" },
+                { english: "brand", chinese: "品牌" },
+                { english: "successful", chinese: "成功的" },
+                { english: "strict", chinese: "严格的" }
+            ];
+
+            // 给每对分配唯一ID (0~34)
+            const masterPairs = rawPairs.map((item, index) => ({
+                pairId: index,
+                english: item.english,
+                chinese: item.chinese
+            }));
+
+            // ---------- 语音支持 ----------
+            const speechEnabled = window.speechSynthesis ? true : false;
+            function speakEnglish(word) {
+                if (!speechEnabled || !word) return;
+                try {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(word);
+                    utterance.lang = 'en-US';
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1;
+                    window.speechSynthesis.speak(utterance);
+                } catch (e) {}
+            }
+
+            // ---------- 全局变量 ----------
+            const boards = [
+                { container: document.getElementById('grid1'), selected: null },
+                { container: document.getElementById('grid2'), selected: null },
+                { container: document.getElementById('grid3'), selected: null }
+            ];
+            const timerEl = document.getElementById('timerDisplay');
+            const resetAllBtn = document.getElementById('resetAllBtn');
+
+            let elapsedSeconds = 0;
+            let timerInterval = null;
+            let isTimerRunning = false;
+
+            // 计时器更新
+            function updateTimerDisplay() {
+                const mins = Math.floor(elapsedSeconds / 60).toString().padStart(2, '0');
+                const secs = (elapsedSeconds % 60).toString().padStart(2, '0');
+                timerEl.textContent = `⏱️ ${mins}:${secs}`;
+            }
+
+            function startTimer() {
+                if (timerInterval) clearInterval(timerInterval);
+                isTimerRunning = true;
+                timerInterval = setInterval(() => {
+                    elapsedSeconds++;
+                    updateTimerDisplay();
+                }, 1000);
+            }
+
+            function stopTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    isTimerRunning = false;
+                }
+            }
+
+            function resetTimer() {
+                stopTimer();
+                elapsedSeconds = 0;
+                updateTimerDisplay();
+                startTimer();  // 重置后立即开始计时
+            }
+
+            // ---------- 工具：将数组随机打乱 ----------
+            function shuffleArray(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            // ---------- 将总词对随机分成三组 (尽量平均) ----------
+            function splitIntoThreeRandomGroups() {
+                // 先打乱masterPairs顺序
+                const shuffled = shuffleArray([...masterPairs]);
+                const total = shuffled.length; // 35
+                const groupSize1 = Math.floor(total / 3); // 11
+                const groupSize2 = Math.floor(total / 3); // 11
+                const groupSize3 = total - groupSize1 - groupSize2; // 13 (11+11+13=35)
+
+                const group1 = shuffled.slice(0, groupSize1);
+                const group2 = shuffled.slice(groupSize1, groupSize1 + groupSize2);
+                const group3 = shuffled.slice(groupSize1 + groupSize2);
+                return [group1, group2, group3];
+            }
+
+            // ---------- 根据一组pairs生成打乱的泡泡列表 (英文+中文) ----------
+            function buildBubbleListFromPairs(pairsArray) {
+                const list = [];
+                pairsArray.forEach(pair => {
+                    list.push({
+                        pairId: pair.pairId,
+                        type: 'english',
+                        text: pair.english,
+                        english: pair.english
+                    });
+                    list.push({
+                        pairId: pair.pairId,
+                        type: 'chinese',
+                        text: pair.chinese,
+                        english: pair.english
+                    });
+                });
+                return shuffleArray(list);  // 泡泡顺序随机
+            }
+
+            // ---------- 渲染指定游戏板 ----------
+            function renderBoard(boardIndex, pairsGroup) {
+                const board = boards[boardIndex];
+                const container = board.container;
+                container.innerHTML = '';  // 清空
+                const bubbleList = buildBubbleListFromPairs(pairsGroup);
+                // 存储当前板的泡泡数据 (用于可选调试，但主要靠dom属性)
+                board.bubbleList = bubbleList; 
+                bubbleList.forEach(item => {
+                    const bubble = document.createElement('div');
+                    bubble.className = `bubble ${item.type}`;
+                    bubble.textContent = item.text;
+                    bubble.dataset.type = item.type;
+                    bubble.dataset.pairid = item.pairId;
+                    bubble.dataset.english = item.english;
+                    container.appendChild(bubble);
+                });
+                // 重置该板选中状态
+                if (board.selected) {
+                    board.selected.classList.remove('selected');
+                    board.selected = null;
+                }
+            }
+
+            // ---------- 重置所有游戏 (重新分组 + 渲染 + 重置计时器) ----------
+            function resetAllGames() {
+                // 停止旧计时器，清空选中
+                stopTimer();
+
+                // 重新随机分组
+                const [group1, group2, group3] = splitIntoThreeRandomGroups();
+
+                // 保存当前分组 (以备可能使用)
+                boards[0].currentPairs = group1;
+                boards[1].currentPairs = group2;
+                boards[2].currentPairs = group3;
+
+                // 渲染三个板
+                renderBoard(0, group1);
+                renderBoard(1, group2);
+                renderBoard(2, group3);
+
+                // 重置并启动计时器
+                elapsedSeconds = 0;
+                updateTimerDisplay();
+                startTimer();
+            }
+
+            // ---------- 检查三个板是否全部为空 (无泡泡) ----------
+            function checkAllBoardsEmpty() {
+                for (let i = 0; i < boards.length; i++) {
+                    if (boards[i].container.children.length > 0) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            // ---------- 消除一对泡泡 (从指定板中移除两个元素) ----------
+            function eliminatePairFromBoard(boardIndex, bubbleA, bubbleB, englishWord) {
+                const board = boards[boardIndex];
+                const container = board.container;
+
+                // 移除DOM节点
+                if (bubbleA.parentNode === container) container.removeChild(bubbleA);
+                if (bubbleB.parentNode === container) container.removeChild(bubbleB);
+
+                // 如果被移除的正是选中的，清除选中
+                if (board.selected === bubbleA || board.selected === bubbleB) {
+                    if (board.selected) board.selected.classList.remove('selected');
+                    board.selected = null;
+                }
+
+                // 播放读音
+                if (englishWord) speakEnglish(englishWord);
+
+                // 检查所有板是否全空，若是则自动重置
+                if (checkAllBoardsEmpty()) {
+                    // 自动重置三个游戏，计时器重新开始
+                    resetAllGames();
+                }
+            }
+
+            // ---------- 为每个板绑定独立的点击事件 (闭包保存板索引) ----------
+            function bindBoardEvents(boardIndex) {
+                const board = boards[boardIndex];
+                const container = board.container;
+
+                container.addEventListener('click', (e) => {
+                    const bubble = e.target.closest('.bubble');
+                    if (!bubble) return; // 点到了空白
+
+                    // 确保bubble属于当前container (防止事件冒泡错乱，但已通过closest限制)
+                    
+                    // 获取当前板选中状态
+                    let selected = board.selected;
+
+                    // 如果选中的泡泡不在DOM中(已被移除)，清空选中
+                    if (selected && !document.body.contains(selected)) {
+                        selected = null;
+                        board.selected = null;
+                    }
+
+                    const currentType = bubble.dataset.type;
+                    const currentPairId = bubble.dataset.pairid;
+                    const currentEnglish = bubble.dataset.english;
+
+                    // 情况1：没有选中任何泡泡 -> 选中当前
+                    if (!selected) {
+                        if (board.selected) board.selected.classList.remove('selected');
+                        bubble.classList.add('selected');
+                        board.selected = bubble;
+                        return;
+                    }
+
+                    // 情况2：已选中一个泡泡
+                    const selectedBubble = selected;
+
+                    // 如果点击的是同一个泡泡 -> 取消选中
+                    if (selectedBubble === bubble) {
+                        selectedBubble.classList.remove('selected');
+                        board.selected = null;
+                        return;
+                    }
+
+                    // 不同泡泡
+                    const selectedType = selectedBubble.dataset.type;
+                    const selectedPairId = selectedBubble.dataset.pairid;
+
+                    // 类型不同才尝试配对
+                    if (selectedType !== currentType) {
+                        if (selectedPairId === currentPairId) {
+                            // 配对成功，消除
+                            const wordToSpeak = (selectedType === 'english') ? selectedBubble.dataset.english : currentEnglish;
+                            eliminatePairFromBoard(boardIndex, selectedBubble, bubble, wordToSpeak);
+                        } else {
+                            // 配对失败：清除高亮，但不消除
+                            selectedBubble.classList.remove('selected');
+                            board.selected = null;
+                        }
+                    } else {
+                        // 类型相同：切换选中为新泡泡
+                        selectedBubble.classList.remove('selected');
+                        bubble.classList.add('selected');
+                        board.selected = bubble;
+                    }
+                });
+            }
+
+            // ---------- 初始化 ----------
+            function initGame() {
+                // 绑定三个板的事件
+                bindBoardEvents(0);
+                bindBoardEvents(1);
+                bindBoardEvents(2);
+
+                // 首次重置（随机分组、渲染、计时开始）
+                resetAllGames();
+
+                // 绑定大重置按钮
+                resetAllBtn.addEventListener('click', () => {
+                    resetAllGames();
+                });
+            }
+
+            // 启动一切
+            initGame();
+
+        })();
+    </script>
+</body>
+</html>
